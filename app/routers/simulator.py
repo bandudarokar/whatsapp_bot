@@ -26,7 +26,7 @@ SIMULATOR_HTML = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dental WhatsApp Bot Simulator</title>
+  <title>Clinic WhatsApp Bot Simulator</title>
   <style>
     :root {
       --wa-teal: #075e54;
@@ -187,7 +187,7 @@ SIMULATOR_HTML = """<!DOCTYPE html>
 </head>
 <body>
   <header>
-    <h1>Dental Clinic WhatsApp AI Simulator</h1>
+    <h1>Clinic WhatsApp AI Simulator</h1>
     <div class="controls">
       <select id="clinicSelect" title="Select Clinic Tenant"></select>
       <input id="phoneInput" value="+919900112233" placeholder="Patient Phone" size="14" />
@@ -367,6 +367,7 @@ def list_simulator_clinics(db: Session = Depends(get_db)) -> list[ClinicSummary]
         ClinicSummary(
             id=c.id,
             name=c.name,
+            clinic_type=c.clinic_type,
             phone_number_id=c.phone_number_id,
             city=c.city,
             phone=c.phone,

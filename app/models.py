@@ -25,12 +25,15 @@ def utc_now() -> datetime:
 
 
 class Clinic(Base):
-    """Dental clinic tenant isolated by clinic_id and Meta phone_number_id."""
+    """Clinic tenant isolated by clinic_id and Meta phone_number_id."""
 
     __tablename__ = "clinics"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
+    clinic_type: Mapped[str] = mapped_column(
+        String(50), default="general"
+    )  # e.g., dental, polyclinic, ivf, dermatology, general
     phone_number_id: Mapped[str] = mapped_column(
         String(64), unique=True, index=True, nullable=False
     )
@@ -43,6 +46,7 @@ class Clinic(Base):
     timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata")
     working_hours: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     services_faq: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    custom_instructions: Mapped[str] = mapped_column(Text, default="")
     slot_duration_minutes: Mapped[int] = mapped_column(Integer, default=30)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -64,7 +68,7 @@ class Clinic(Base):
 
 
 class Doctor(Base):
-    """Dentist/specialist belonging to a specific clinic."""
+    """Doctor/specialist belonging to a specific clinic."""
 
     __tablename__ = "doctors"
 
@@ -73,6 +77,7 @@ class Doctor(Base):
         ForeignKey("clinics.id", ondelete="CASCADE"), index=True, nullable=False
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
+    department: Mapped[str] = mapped_column(String(100), default="")
     specialization: Mapped[str] = mapped_column(String(150), nullable=False)
     qualification: Mapped[str] = mapped_column(String(150), default="")
     available_days: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -80,6 +85,7 @@ class Doctor(Base):
     end_time: Mapped[str] = mapped_column(String(5), default="19:00")
     break_start: Mapped[str | None] = mapped_column(String(5), default="13:30")
     break_end: Mapped[str | None] = mapped_column(String(5), default="14:30")
+    slot_duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     clinic: Mapped["Clinic"] = relationship(back_populates="doctors")

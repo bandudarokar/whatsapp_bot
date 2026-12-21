@@ -1,7 +1,7 @@
 """SQLAlchemy database engine, session factory, and Base class."""
 
 from collections.abc import Generator
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import get_settings
@@ -51,8 +51,31 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def _ensure_schema_migrations() -> None:
+    """Idempotently add new columns to existing tables (PostgreSQL & SQLite)."""
+    migrations: list[tuple[str, str, str]] = [
+        ("clinics", "clinic_type", "VARCHAR(50) NOT NULL DEFAULT 'general'"),
+        ("clinics", "custom_instructions", "TEXT NOT NULL DEFAULT ''"),
+        ("doctors", "department", "VARCHAR(100) NOT NULL DEFAULT ''"),
+        ("doctors", "slot_duration_minutes", "INTEGER"),
+    ]
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+
+    with engine.begin() as conn:
+        for table_name, column_name, column_ddl in migrations:
+            if table_name not in existing_tables:
+                continue
+            existing_cols = {col["name"] for col in inspector.get_columns(table_name)}
+            if column_name not in existing_cols:
+                conn.execute(
+                    text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_ddl}")
+                )
+
+
 def init_db() -> None:
-    """Create all database tables if they do not exist."""
+    """Create all database tables if they do not exist and apply column migrations."""
     import app.models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    _ensure_schema_migrations()

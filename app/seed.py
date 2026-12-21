@@ -8,15 +8,14 @@ from app.models import Clinic, Doctor
 
 
 def seed_demo_clinics(db: Session) -> Clinic:
-    """Idempotently seed SmileCare Dental Clinic, Wakad (and a second clinic to show multi-tenancy)."""
-    existing = db.scalar(
-        select(Clinic).where(Clinic.phone_number_id == "100000000000001")
-    )
+    """Idempotently seed demo clinics when the clinics table is empty."""
+    existing = db.scalar(select(Clinic).order_by(Clinic.id.asc()).limit(1))
     if existing:
         return existing
 
     smilecare = Clinic(
         name="SmileCare Dental Clinic, Wakad",
+        clinic_type="dental",
         phone_number_id="100000000000001",
         whatsapp_display_number="+91 98230 11223",
         address="Shop 204, 2nd Floor, Vision One Mall, Bhumkar Chowk, Wakad, Pune 411057",
@@ -135,6 +134,7 @@ def seed_demo_clinics(db: Session) -> Clinic:
     # Seed a second clinic to demonstrate strict multi-tenant isolation out of the box
     pearl_clinic = Clinic(
         name="PearlBright Dental Studio, Baner",
+        clinic_type="dental",
         phone_number_id="100000000000002",
         whatsapp_display_number="+91 98230 99887",
         address="301, High Street Arcade, Baner Road, Pune 411045",

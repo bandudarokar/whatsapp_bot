@@ -38,7 +38,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version="1.0.0",
-    description="Multi-tenant 24/7 WhatsApp Appointment & FAQ Bot for Dental Clinics.",
+    description="Multi-tenant 24/7 WhatsApp Appointment & FAQ Bot for Healthcare Clinics.",
     lifespan=lifespan,
 )
 

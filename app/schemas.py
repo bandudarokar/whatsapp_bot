@@ -106,6 +106,7 @@ class SimulatorResetRequest(BaseModel):
 class ClinicSummary(BaseModel):
     id: int
     name: str
+    clinic_type: str = "general"
     phone_number_id: str
     city: str
     phone: str

@@ -59,7 +59,8 @@ def _compute_doctor_slots(
     break_start = _parse_hhmm(doctor.break_start) if doctor.break_start else None
     break_end = _parse_hhmm(doctor.break_end) if doctor.break_end else None
 
-    step = timedelta(minutes=clinic.slot_duration_minutes or 30)
+    duration_minutes = doctor.slot_duration_minutes or clinic.slot_duration_minutes or 30
+    step = timedelta(minutes=duration_minutes)
     now_local = datetime.now(ZoneInfo(clinic.timezone or "Asia/Kolkata"))
     is_today = target_date == now_local.date()
 
@@ -85,6 +86,27 @@ def _compute_doctor_slots(
     return slots
 
 
+def _filter_doctors(
+    doctors: list[Doctor],
+    doctor_name: str | None = None,
+    specialization: str | None = None,
+) -> list[Doctor]:
+    """Filter active doctors by optional name and/or department/specialization."""
+    filtered = doctors
+    if doctor_name:
+        needle = doctor_name.strip().lower()
+        filtered = [d for d in filtered if needle in d.name.lower()]
+    if specialization:
+        spec_needle = specialization.strip().lower()
+        filtered = [
+            d
+            for d in filtered
+            if spec_needle in (d.specialization or "").lower()
+            or spec_needle in (d.department or "").lower()
+        ]
+    return filtered
+
+
 def build_clinic_tools(
     db: Session,
     clinic: Clinic,
@@ -104,6 +126,7 @@ def build_clinic_tools(
 
         return {
             "clinic_name": clinic.name,
+            "clinic_type": clinic.clinic_type,
             "address": clinic.address,
             "city": clinic.city,
             "phone": clinic.phone,
@@ -113,10 +136,13 @@ def build_clinic_tools(
             "doctors": [
                 {
                     "name": d.name,
+                    "department": d.department,
                     "specialization": d.specialization,
                     "qualification": d.qualification,
                     "available_days": d.available_days,
                     "timings": f"{d.start_time}-{d.end_time}",
+                    "slot_duration_minutes": d.slot_duration_minutes
+                    or clinic.slot_duration_minutes,
                 }
                 for d in doctors
             ],
@@ -124,9 +150,11 @@ def build_clinic_tools(
         }
 
     def check_available_slots(
-        date_str: str, doctor_name: str | None = None
+        date_str: str,
+        doctor_name: str | None = None,
+        specialization: str | None = None,
     ) -> dict[str, Any]:
-        """Check available appointment slots for a date (YYYY-MM-DD), optionally filtered by doctor_name."""
+        """Check available appointment slots for a date (YYYY-MM-DD), optionally filtered by doctor_name or specialization/department."""
         try:
             target_date = datetime.strptime(date_str.strip(), "%Y-%m-%d").date()
         except ValueError:
@@ -146,10 +174,11 @@ def build_clinic_tools(
         doctors_query = select(Doctor).where(
             and_(Doctor.clinic_id == clinic_id, Doctor.is_active.is_(True))
         )
-        doctors = list(db.scalars(doctors_query).all())
-        if doctor_name:
-            needle = doctor_name.strip().lower()
-            doctors = [d for d in doctors if needle in d.name.lower()]
+        doctors = _filter_doctors(
+            list(db.scalars(doctors_query).all()),
+            doctor_name=doctor_name,
+            specialization=specialization,
+        )
 
         if not doctors:
             return {
@@ -186,6 +215,7 @@ def build_clinic_tools(
                 availability.append(
                     {
                         "doctor_name": doc.name,
+                        "department": doc.department,
                         "specialization": doc.specialization,
                         "available_slots": slots,
                     }
@@ -204,9 +234,10 @@ def build_clinic_tools(
         date_str: str,
         time_str: str,
         doctor_name: str | None = None,
+        specialization: str | None = None,
         notes: str = "",
     ) -> dict[str, Any]:
-        """Book a confirmed dental appointment at this clinic for the patient."""
+        """Book a confirmed appointment at this clinic for the patient."""
         clean_date = date_str.strip()
         clean_time = time_str.strip()
         clean_name = (patient_name or default_patient_name or "Patient").strip()
@@ -224,22 +255,26 @@ def build_clinic_tools(
         if target_date < datetime.now(tz).date():
             return {"success": False, "error": "Cannot book an appointment in the past."}
 
-        doctors = list(
+        all_doctors = list(
             db.scalars(
                 select(Doctor).where(
                     and_(Doctor.clinic_id == clinic_id, Doctor.is_active.is_(True))
                 )
             ).all()
         )
-        if doctor_name:
-            needle = doctor_name.strip().lower()
-            matched = [d for d in doctors if needle in d.name.lower()]
-            if not matched:
-                return {
-                    "success": False,
-                    "error": f"Doctor '{doctor_name}' was not found at {clinic.name}.",
-                }
-            doctors = matched
+        doctors = _filter_doctors(
+            all_doctors,
+            doctor_name=doctor_name,
+            specialization=specialization,
+        )
+        if (doctor_name or specialization) and not doctors:
+            return {
+                "success": False,
+                "error": (
+                    f"No matching doctor found at {clinic.name} "
+                    f"for doctor='{doctor_name or ''}' specialization='{specialization or ''}'."
+                ),
+            }
 
         chosen_doctor: Doctor | None = None
         for doc in doctors:
@@ -319,7 +354,7 @@ def build_clinic_tools(
                     "date": apt.appointment_date,
                     "time": apt.appointment_time,
                     "status": apt.status,
-                    "doctor_name": apt.doctor.name if apt.doctor else "Assigned Dentist",
+                    "doctor_name": apt.doctor.name if apt.doctor else "Assigned Doctor",
                 }
             )
         return {"appointments": results}

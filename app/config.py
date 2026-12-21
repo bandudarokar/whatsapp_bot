@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Centralized configuration for the multi-tenant Dental WhatsApp Bot."""
+    """Centralized configuration for the multi-tenant Clinic WhatsApp Bot."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     )
 
     # Application
-    app_name: str = "Dental WhatsApp AI Agent"
+    app_name: str = "Clinic WhatsApp AI Agent"
     app_env: str = "development"
     log_level: str = "INFO"
     database_url: str = "sqlite:///./dental_bot.db"

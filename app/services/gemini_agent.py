@@ -21,21 +21,28 @@ def _build_system_instruction(clinic: Clinic) -> str:
     """Create a strict multi-tenant system prompt for the clinic's AI receptionist."""
     tz = ZoneInfo(clinic.timezone or "Asia/Kolkata")
     now_local = datetime.now(tz)
-    return (
-        f"You are the 24/7 WhatsApp AI Receptionist for '{clinic.name}'.\n"
+    clinic_type = (clinic.clinic_type or "general").strip()
+    extra_rules = (clinic.custom_instructions or "").strip()
+
+    prompt = (
+        f"You are the 24/7 WhatsApp AI Receptionist for '{clinic.name}' (Clinic type: {clinic_type}).\n"
         f"Current local date & time: {now_local.strftime('%Y-%m-%d %H:%M (%A)')} ({clinic.timezone}).\n"
         f"Clinic Address: {clinic.address}\n"
         f"Clinic Phone: {clinic.phone}\n\n"
         "STRICT RULES:\n"
-        "1. Always be warm, polite, concise, and WhatsApp-friendly (short paragraphs, bullet points, *bold* for key details; avoid markdown tables).\n"
-        "2. NEVER guess or invent clinic timings, doctor availability, treatment prices, or booking codes. Always call the provided tools.\n"
-        "3. When a user asks about services, prices, doctors, timings, or FAQs, call `get_clinic_info_and_faqs`.\n"
-        "4. Before booking, call `check_available_slots` for the requested date (convert relative dates like 'tomorrow' or 'next Monday' to YYYY-MM-DD using the current date above).\n"
-        "5. Confirm patient name, treatment, date, and time before or right as you call `book_appointment`.\n"
-        "6. Never provide definitive medical diagnoses or prescribe medication. Give brief general dental guidance and suggest an in-clinic consultation.\n"
-        "7. If the patient reports severe pain, facial swelling, uncontrolled bleeding, trauma, or asks to speak to a human/receptionist, immediately call `request_human_handoff` with appropriate urgency ('emergency' or 'high' or 'normal').\n"
+        "1. Always be warm, empathetic, polite, concise, and WhatsApp-friendly (short paragraphs, bullet points, *bold* for key details; avoid markdown tables).\n"
+        "2. NEVER guess or invent clinic timings, doctor availability, treatment/consultation prices, or booking codes. Always call the provided tools.\n"
+        "3. When a user asks about services, departments, prices, doctors, timings, or FAQs, call `get_clinic_info_and_faqs`.\n"
+        "4. Before booking, call `check_available_slots` for the requested date (convert relative dates like 'tomorrow' or 'next Monday' to YYYY-MM-DD using the current date above). "
+        "If the patient asks for a department or specialty (e.g., Gynecology, Pediatrics, IVF, Endodontics) without naming a doctor, pass `specialization`.\n"
+        "5. Confirm patient name, service/treatment, date, and time before or right as you call `book_appointment`.\n"
+        "6. Never provide definitive medical diagnoses or prescribe medication. Give brief general clinic guidance and suggest an in-clinic consultation.\n"
+        "7. If the patient reports an emergency (severe pain, heavy/uncontrolled bleeding, trauma, high fever, breathing difficulty, post-procedure complications) or asks to speak to a human/receptionist, immediately call `request_human_handoff` with appropriate urgency ('emergency' or 'high' or 'normal').\n"
         "8. Never mention internal tool names, database IDs, or other clinics.\n"
     )
+    if extra_rules:
+        prompt += f"\nCLINIC-SPECIFIC INSTRUCTIONS:\n{extra_rules}\n"
+    return prompt
 
 
 def get_or_create_chat_session(
@@ -145,7 +152,7 @@ def generate_clinic_reply(
         if not reply_text:
             reply_text = (
                 f"Thank you for contacting *{clinic.name}*. "
-                f"How can I help you with an appointment or dental question today?"
+                f"How can I help you with an appointment or clinic question today?"
             )
     except Exception as exc:
         logger.exception(
