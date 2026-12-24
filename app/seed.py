@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, init_db
 from app.models import Clinic, Doctor
+from app.services.staff_auth import hash_password
 
 
 def seed_demo_clinics(db: Session) -> Clinic:
@@ -24,6 +25,8 @@ def seed_demo_clinics(db: Session) -> Clinic:
         email="care@smilecarewakad.in",
         timezone="Asia/Kolkata",
         slot_duration_minutes=30,
+        staff_username="smilecare",
+        staff_password_hash=hash_password("smilecare123"),
         working_hours={
             "mon": "09:30-20:30",
             "tue": "09:30-20:30",
@@ -102,6 +105,8 @@ def seed_demo_clinics(db: Session) -> Clinic:
             end_time="19:30",
             break_start="13:30",
             break_end="14:30",
+            username="dr.ananya",
+            password_hash=hash_password("doctor123"),
             is_active=True,
         ),
         Doctor(
@@ -114,6 +119,8 @@ def seed_demo_clinics(db: Session) -> Clinic:
             end_time="14:00",
             break_start=None,
             break_end=None,
+            username="dr.rohan",
+            password_hash=hash_password("doctor123"),
             is_active=True,
         ),
         Doctor(
@@ -126,6 +133,8 @@ def seed_demo_clinics(db: Session) -> Clinic:
             end_time="20:00",
             break_start=None,
             break_end=None,
+            username="dr.meera",
+            password_hash=hash_password("doctor123"),
             is_active=True,
         ),
     ]
@@ -143,6 +152,8 @@ def seed_demo_clinics(db: Session) -> Clinic:
         email="hello@pearlbrightbaner.in",
         timezone="Asia/Kolkata",
         slot_duration_minutes=30,
+        staff_username="pearlbright",
+        staff_password_hash=hash_password("pearlbright123"),
         working_hours={
             "mon": "10:00-20:00",
             "tue": "10:00-20:00",
@@ -188,6 +199,8 @@ def seed_demo_clinics(db: Session) -> Clinic:
             end_time="18:00",
             break_start="13:30",
             break_end="14:30",
+            username="dr.kabir",
+            password_hash=hash_password("doctor123"),
             is_active=True,
         )
     )

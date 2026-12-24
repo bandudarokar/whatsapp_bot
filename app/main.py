@@ -11,9 +11,10 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import SessionLocal, get_db, init_db
 from app.models import Clinic
-from app.routers import simulator, webhook
+from app.routers import dashboard, simulator, webhook
 from app.schemas import HealthResponse
 from app.seed import seed_demo_clinics
+from app.services.staff_auth import ensure_clinic_staff_credentials
 
 settings = get_settings()
 
@@ -28,10 +29,11 @@ logger = logging.getLogger(__name__)
 async def lifespan(_app: FastAPI):
     """Initialize SQLite schema and optionally seed demo clinics on startup."""
     init_db()
-    if settings.auto_seed_demo:
-        with SessionLocal() as db:
+    with SessionLocal() as db:
+        if settings.auto_seed_demo:
             clinic = seed_demo_clinics(db)
             logger.info("Demo clinic ready: %s (id=%s)", clinic.name, clinic.id)
+        ensure_clinic_staff_credentials(db)
     yield
 
 
@@ -44,6 +46,7 @@ app = FastAPI(
 
 app.include_router(webhook.router)
 app.include_router(simulator.router)
+app.include_router(dashboard.router)
 
 
 @app.get("/", include_in_schema=False)

@@ -56,8 +56,16 @@ def _ensure_schema_migrations() -> None:
     migrations: list[tuple[str, str, str]] = [
         ("clinics", "clinic_type", "VARCHAR(50) NOT NULL DEFAULT 'general'"),
         ("clinics", "custom_instructions", "TEXT NOT NULL DEFAULT ''"),
+        ("clinics", "staff_username", "VARCHAR(80) NOT NULL DEFAULT ''"),
+        ("clinics", "staff_password_hash", "VARCHAR(255) NOT NULL DEFAULT ''"),
         ("doctors", "department", "VARCHAR(100) NOT NULL DEFAULT ''"),
         ("doctors", "slot_duration_minutes", "INTEGER"),
+        ("doctors", "username", "VARCHAR(80) NOT NULL DEFAULT ''"),
+        ("doctors", "password_hash", "VARCHAR(255) NOT NULL DEFAULT ''"),
+        ("appointments", "diagnosis", "TEXT NOT NULL DEFAULT ''"),
+        ("appointments", "prescription", "TEXT NOT NULL DEFAULT ''"),
+        ("appointments", "follow_up_date", "VARCHAR(10) NOT NULL DEFAULT ''"),
+        ("appointments", "consulted_at", "TIMESTAMP"),
     ]
     inspector = inspect(engine)
     existing_tables = set(inspector.get_table_names())

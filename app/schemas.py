@@ -118,3 +118,59 @@ class HealthResponse(BaseModel):
     app_name: str
     environment: str
     clinics_count: int
+
+
+# ---------------------------------------------------------------------------
+# Clinic Staff Dashboard Schemas
+# ---------------------------------------------------------------------------
+
+
+class StaffLoginRequest(BaseModel):
+    username: str = Field(min_length=2, max_length=80)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class StaffAppointmentStatusRequest(BaseModel):
+    status: str = Field(pattern="^(confirmed|completed|cancelled)$")
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class StaffCreateAppointmentRequest(BaseModel):
+    patient_name: str = Field(min_length=1, max_length=120)
+    patient_phone: str = Field(min_length=5, max_length=32)
+    treatment: str = Field(min_length=1, max_length=150)
+    appointment_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    appointment_time: str = Field(pattern=r"^\d{2}:\d{2}$")
+    doctor_id: int | None = None
+    notes: str = Field(default="", max_length=1000)
+
+
+class StaffHandoffStatusRequest(BaseModel):
+    status: str = Field(pattern="^(open|resolved)$")
+
+
+class StaffUpdateCredentialsRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_username: str | None = Field(default=None, min_length=3, max_length=80)
+    new_password: str | None = Field(default=None, min_length=6, max_length=128)
+
+
+class StaffConsultAppointmentRequest(BaseModel):
+    diagnosis: str = Field(default="", max_length=2000)
+    prescription: str = Field(default="", max_length=2000)
+    notes: str = Field(default="", max_length=1000)
+    follow_up_date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    mark_completed: bool = True
+
+
+class BillItemSchema(BaseModel):
+    description: str = Field(min_length=1, max_length=200)
+    amount: float = Field(ge=0)
+
+
+class StaffSaveBillRequest(BaseModel):
+    items: list[BillItemSchema] = Field(min_length=1)
+    discount: float = Field(default=0.0, ge=0)
+    payment_mode: str = Field(default="cash", pattern="^(cash|upi|card|pending)$")
+    payment_status: str = Field(default="paid", pattern="^(paid|unpaid)$")
+    notes: str = Field(default="", max_length=500)

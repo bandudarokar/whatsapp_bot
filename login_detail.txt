@@ -1,0 +1,13 @@
+Clinic	Username	Password
+SmileCare Dental Clinic, Wakad (id 1)	clinic1	clinic1@123
+PearlBright Dental Studio, Baner (id 2)	clinic2	clinic2@123
+AVI Polyclinic (id 5)	clinic5	clinic5@123
+
+
+
+Doctor	Clinic ID	Username	Password
+Dr. Ananya Deshmukh	1	dr1	dr1@123
+Dr. Rohan Kulkarni	1	dr2	dr2@123
+Dr. Meera Joshi	1	dr3	dr3@123
+Dr. Kabir Patil	2	dr4	dr4@123
+Dr. Aniket Ashok Saoji	5	dr9	dr9@123

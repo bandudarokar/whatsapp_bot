@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     max_history_messages: int = 24
     default_slot_duration_minutes: int = 30
 
+    # Clinic Staff Dashboard session signing
+    staff_session_secret: str = ""
+    staff_session_ttl_hours: int = 24
+
 
 @lru_cache
 def get_settings() -> Settings:
