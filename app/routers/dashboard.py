@@ -328,12 +328,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <div id="clinicSubtitle" class="header-sub"></div>
       </div>
       <div class="header-actions">
+        <span id="liveBadge" style="font-size:0.78rem;background:rgba(255,255,255,0.18);padding:4px 10px;border-radius:999px;">&#9679; Live (5s)</span>
         <button id="newBookingBtn" class="btn light sm" type="button">+ New Booking</button>
         <button id="refreshBtn" class="btn light sm" type="button">Refresh</button>
         <button id="credModalBtn" class="btn secondary sm" type="button">Change Login</button>
         <button id="logoutBtn" class="btn danger sm" type="button">Logout</button>
       </div>
     </header>
+    <div id="liveToast" class="hidden" style="background:#dcfce7;color:#166534;padding:10px 24px;font-size:0.88rem;font-weight:600;border-bottom:1px solid #bbf7d0;"></div>
 
     <main class="container">
       <section class="stats">
@@ -593,7 +595,36 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       return data;
     }
 
+    let autoRefreshTimer = null;
+    let lastKnownTodayTotal = null;
+
+    function stopAutoRefresh() {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      autoRefreshTimer = setInterval(() => {
+        if (!dashboardView.classList.contains("hidden") && !document.hidden) {
+          loadAppointments().catch(() => {});
+          loadHandoffs().catch(() => {});
+        }
+      }, 5000);
+    }
+
+    function showLiveToast(msg) {
+      const toast = document.getElementById("liveToast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 6000);
+    }
+
     function showLogin() {
+      stopAutoRefresh();
+      lastKnownTodayTotal = null;
       dashboardView.classList.add("hidden");
       loginView.classList.remove("hidden");
     }
@@ -601,6 +632,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     function showDashboard() {
       loginView.classList.add("hidden");
       dashboardView.classList.remove("hidden");
+      startAutoRefresh();
     }
 
     let appointmentsMap = {};
@@ -643,6 +675,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       if (searchInput.value.trim()) params.set("search", searchInput.value.trim());
 
       const data = await api(`/dashboard/api/appointments?${params.toString()}`);
+      if (lastKnownTodayTotal !== null && data.summary.today_total > lastKnownTodayTotal) {
+        showLiveToast("New appointment booked! Today's schedule has been updated.");
+      }
+      lastKnownTodayTotal = data.summary.today_total;
       document.getElementById("statTodayTotal").textContent = data.summary.today_total;
       document.getElementById("statTodayConfirmed").textContent = data.summary.today_confirmed;
       document.getElementById("statTodayCompleted").textContent = data.summary.today_completed;
@@ -988,6 +1024,13 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       } catch (err) {
         credError.textContent = err.message;
         credError.classList.remove("hidden");
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !dashboardView.classList.contains("hidden")) {
+        loadAppointments().catch(() => {});
+        loadHandoffs().catch(() => {});
       }
     });
 
