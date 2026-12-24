@@ -51,8 +51,8 @@ app.include_router(dashboard.router)
 
 @app.get("/", include_in_schema=False)
 async def root() -> RedirectResponse:
-    """Redirect root to the interactive WhatsApp simulator UI."""
-    return RedirectResponse(url="/simulator")
+    """Redirect root to the Clinic & Doctor Dashboard UI."""
+    return RedirectResponse(url="/dashboard")
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])

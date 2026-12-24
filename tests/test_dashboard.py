@@ -98,6 +98,9 @@ def client_and_db():
 
 def test_dashboard_requires_authentication(client_and_db) -> None:
     client, _ = client_and_db
+    root_resp = client.get("/", follow_redirects=False)
+    assert root_resp.status_code in (302, 307)
+    assert root_resp.headers["location"] == "/dashboard"
     assert client.get("/dashboard").status_code == 200
     assert client.get("/dashboard/api/me").status_code == 401
     assert client.get("/dashboard/api/appointments").status_code == 401
